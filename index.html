@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Auto Tomato Monitor</title>
+</head>
+<body>
+  <h2>Tomato Disease Monitor</h2>
+  <video id="video" autoplay></video>
+  <canvas id="canvas" style="display:none;"></canvas>
+  <p id="status">Starting...</p>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const status = document.getElementById('status');
+
+    // 1) Get webcam access
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => { video.srcObject = stream; })
+      .catch(err => { status.innerText = "Camera error: " + err; });
+
+    // 2) Capture and send every 2 minutes
+    function captureAndSend() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0);
+      canvas.toBlob(blob => {
+        let formData = new FormData();
+        formData.append("file", blob, "frame.jpg");
+        fetch("https://agri-sih.onrender.com//predict", {
+          method: "POST",
+          body: formData
+        })
+        .then(r => r.json())
+        .then(data => { status.innerText = "Detected: " + JSON.stringify(data); })
+        .catch(err => { status.innerText = "Upload error: " + err; });
+      }, "image/jpeg");
+    }
+
+    // Run every 120 sec
+    setInterval(captureAndSend, 120000);
+  </script>
+</body>
+</html>
